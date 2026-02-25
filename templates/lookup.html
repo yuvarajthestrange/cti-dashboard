@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card bg-secondary text-white">
+            <div class="card-header">Threat Lookup</div>
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="target" class="form-label">IP Address or Domain</label>
+                        <input type="text" class="form-control" id="target" name="target" placeholder="e.g. 8.8.8.8 or example.com" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Check</button>
+                </form>
+            </div>
+        </div>
+
+        {% if results %}
+        <div class="card bg-secondary text-white mt-3">
+            <div class="card-header">Results for {{ target }}</div>
+            <div class="card-body">
+                <!-- Risk Score -->
+                <div class="mb-3">
+                    <h5>Risk Score: {{ risk }}/100</h5>
+                    <div class="progress">
+                        <div class="progress-bar 
+                            {% if risk < 30 %}bg-success
+                            {% elif risk < 60 %}bg-warning
+                            {% else %}bg-danger{% endif %}" 
+                            role="progressbar" style="width: {{ risk }}%;" 
+                            aria-valuenow="{{ risk }}" aria-valuemin="0" aria-valuemax="100">
+                            {{ risk }}%
+                        </div>
+                    </div>
+                </div>
+
+                {% if is_ip and results.abuseipdb and not results.abuseipdb.error %}
+                <h5>AbuseIPDB</h5>
+                <ul>
+                    <li>Abuse Confidence: {{ results.abuseipdb.abuse_confidence }}%</li>
+                    <li>Total Reports: {{ results.abuseipdb.total_reports }}</li>
+                    <li>Country: {{ results.abuseipdb.country }}</li>
+                    <li>Last Reported: {{ results.abuseipdb.last_reported }}</li>
+                </ul>
+                {% endif %}
+
+                <h5>VirusTotal</h5>
+                {% if results.virustotal.error %}
+                <p class="text-danger">{{ results.virustotal.error }}</p>
+                {% else %}
+                <ul>
+                    <li>Malicious: {{ results.virustotal.malicious }}</li>
+                    <li>Suspicious: {{ results.virustotal.suspicious }}</li>
+                    <li>Harmless: {{ results.virustotal.harmless }}</li>
+                    <li>Undetected: {{ results.virustotal.undetected }}</li>
+                    {% if results.virustotal.categories %}
+                    <li>Popular Categories: {{ results.virustotal.categories | join(', ') }}</li>
+                    {% endif %}
+                </ul>
+                {% endif %}
+
+                <!-- Add to Feed Form -->
+                <hr>
+                <h5>Add to Local Feed</h5>
+                <form id="add-ioc-form">
+                    <input type="hidden" name="value" value="{{ target }}">
+                    <input type="hidden" name="type" value="{% if is_ip %}ip{% else %}domain{% endif %}">
+                    <input type="hidden" name="vt_result" value='{{ results.virustotal | tojson }}'>
+                    {% if results.abuseipdb %}
+                    <input type="hidden" name="abuse_result" value='{{ results.abuseipdb | tojson }}'>
+                    {% endif %}
+                    <div class="mb-2">
+                        <label for="tags" class="form-label">Tags (comma separated)</label>
+                        <input type="text" class="form-control" id="tags" name="tags" placeholder="e.g. phishing, C2">
+                    </div>
+                    <button type="submit" class="btn btn-success">Add to Feed</button>
+                </form>
+                <div id="add-feed-message" class="mt-2"></div>
+            </div>
+        </div>
+
+        <!-- Lookup History -->
+        {% if history %}
+        <div class="card bg-secondary text-white mt-3">
+            <div class="card-header">Previous Lookups for {{ target }}</div>
+            <div class="card-body">
+                <table class="table table-dark table-sm">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Malicious</th>
+                            <th>Suspicious</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for h in history %}
+                        <tr>
+                            <td>{{ h.timestamp }}</td>
+                            <td>{{ h.results.virustotal.malicious if h.results.virustotal else 'N/A' }}</td>
+                            <td>{{ h.results.virustotal.suspicious if h.results.virustotal else 'N/A' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        $('#add-ioc-form').submit(function(e) {
+            e.preventDefault();
+            let formData = {
+                value: $('input[name=value]').val(),
+                type: $('input[name=type]').val(),
+                tags: $('input[name=tags]').val(),
+                vt_result: JSON.parse($('input[name=vt_result]').val() || '{}'),
+                abuse_result: $('input[name=abuse_result]').length ? JSON.parse($('input[name=abuse_result]').val() || '{}') : null
+            };
+            $.ajax({
+                url: '/api/add_ioc',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(formData),
+                success: function() {
+                    $('#add-feed-message').html('<div class="alert alert-success">IOC added to feed!</div>');
+                },
+                error: function(xhr) {
+                    $('#add-feed-message').html('<div class="alert alert-danger">Error: ' + xhr.responseJSON.error + '</div>');
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

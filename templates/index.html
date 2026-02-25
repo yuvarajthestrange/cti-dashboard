@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block content %}
+<!-- Summary Cards -->
+<div class="row">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Total IOCs</h5>
+                <p class="card-text display-6" id="total-iocs">0</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-danger mb-3">
+            <div class="card-body">
+                <h5 class="card-title">High Severity</h5>
+                <p class="card-text display-6" id="high-severity">0</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Unique Sources</h5>
+                <p class="card-text display-6" id="unique-sources">0</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-info mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Last Updated</h5>
+                <p class="card-text" id="last-updated">Never</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row">
+    <div class="col-md-4">
+        <div class="card bg-secondary text-white mb-3">
+            <div class="card-header">Threat Trend (7 days)</div>
+            <div class="card-body">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-secondary text-white mb-3">
+            <div class="card-header">IOC Types</div>
+            <div class="card-body">
+                <canvas id="typeChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-secondary text-white mb-3">
+            <div class="card-header">Threat Levels</div>
+            <div class="card-body">
+                <canvas id="levelChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Map Row -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card bg-secondary text-white mb-3">
+            <div class="card-header">IP Geolocation (Last 50 IPs)</div>
+            <div class="card-body">
+                <div id="map" style="height: 300px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- IOC Table -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card bg-secondary text-white mb-3">
+            <div class="card-header">Recent IOCs</div>
+            <div class="card-body">
+                <table class="table table-dark table-striped" id="ioc-table">
+                    <thead>
+                        <tr>
+                            <th>Value</th><th>Type</th><th>Threat Level</th><th>Last Seen</th><th>Tags</th><th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tag Modal -->
+<div class="modal fade" id="tagModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark text-light">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Tag</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="tagInput" class="form-control" placeholder="Enter tag (e.g. phishing)">
+                <input type="hidden" id="tagIocValue">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="saveTag()">Add</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
